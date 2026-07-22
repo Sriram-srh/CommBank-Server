@@ -63,12 +63,39 @@ public class GoalControllerTests
     }
 
     [Fact]
-    public async void GetForUser()
+    public async void GetForUser_ReturnsGoalsForUser()
     {
         // Arrange
-        
+        var goals = collections.GetGoals();
+        var users = collections.GetUsers();
+        IGoalsService goalsService = new FakeGoalsService(goals, goals[0]);
+        IUsersService usersService = new FakeUsersService(users, users[0]);
+        GoalController controller = new(goalsService, usersService);
+
         // Act
-        
+        var result = await controller.GetForUser(users[0].Id!);
+        var actual = Assert.IsType<List<Goal>>(result);
+
         // Assert
+        Assert.Equal(goals, actual);
+        Assert.Equal(goals.Count, actual.Count);
+    }
+
+    [Fact]
+    public async void GetForUser_ReturnsEmptyCollectionWhenUserHasNoGoals()
+    {
+        // Arrange
+        var goals = new List<Goal>();
+        var users = collections.GetUsers();
+        IGoalsService goalsService = new FakeGoalsService(goals, new Goal());
+        IUsersService usersService = new FakeUsersService(users, users[0]);
+        GoalController controller = new(goalsService, usersService);
+
+        // Act
+        var result = await controller.GetForUser(users[1].Id!);
+        var actual = Assert.IsType<List<Goal>>(result);
+
+        // Assert
+        Assert.Empty(actual);
     }
 }

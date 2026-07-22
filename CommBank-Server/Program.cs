@@ -1,6 +1,9 @@
 ﻿using CommBank.Models;
 using CommBank.Services;
+using DotNetEnv;
 using MongoDB.Driver;
+
+Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,9 +12,19 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Configuration.SetBasePath(Directory.GetCurrentDirectory()).AddJsonFile("Secrets.json");
+builder.Configuration
+    .SetBasePath(Directory.GetCurrentDirectory())
+    .AddJsonFile("Secrets.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables();
 
-var mongoClient = new MongoClient(builder.Configuration.GetConnectionString("CommBank"));
+var connectionString = builder.Configuration.GetConnectionString("CommBank");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("MongoDB connection string 'CommBank' is missing.");
+}
+
+var mongoClient = new MongoClient(connectionString);
 var mongoDatabase = mongoClient.GetDatabase("CommBank");
 
 IAccountsService accountsService = new AccountsService(mongoDatabase);
